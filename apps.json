@@ -1,0 +1,21 @@
+{
+  "source": {
+    "name": "AltStore · Igor Djachenko",
+    "identifier": "ru.djachenko.altstore",
+    "sourceURL": "https://raw.githubusercontent.com/djachenko/altstore/master/source.json",
+    "iconURL": "https://github.com/djachenko.png"
+  },
+  "apps": [
+    {
+      "repo": "djachenko/photochem",
+      "bundleIdentifier": "siberia.djachenko.photochem",
+      "name": "Photochem",
+      "subtitle": "Таймер для проявки фотоплёнки",
+      "localizedDescription": "Расчёт времени этапов по пробегу химии, таймер проявки, Live Activity и журнал сеансов.",
+      "developerName": "Igor Djachenko",
+      "iconURL": "https://github.com/djachenko.png",
+      "ipaName": "Photochem.ipa",
+      "requiredExtensions": ["siberia.djachenko.photochem.widgets"]
+    }
+  ]
+}
