@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060709">
+  <meta name="description" content="Каталог приложений Игоря Дьяченко для iPhone. Источник для AltStore Classic и SideStore.">
+  <title>djachenko — приложения для iPhone</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #242337;
+      background: #f5f3f8;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid #8e6bef; outline-offset: 5px; }
+    .wrap { width: min(100% - 3rem, 68rem); margin-inline: auto; }
+
+    header, .hero { color: #fffaff; background: #141422; }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 4.5rem;
+      gap: 1rem;
+      border-bottom: 1px solid #ffffff24;
+    }
+
+    .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 650; }
+    .source-link {
+      color: #ded8ea;
+      font: .82rem/1.4 ui-monospace, monospace;
+      text-decoration: none;
+    }
+    .source-link:hover { color: white; text-decoration: underline; text-underline-offset: .3em; }
+
+    .hero { overflow: hidden; }
+    .hero-inner {
+      min-height: 27rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .intro { padding-block: 4rem 4.7rem; }
+    .eyebrow {
+      margin: 0 0 .65rem;
+      color: #e0bfae;
+      font: .77rem/1.4 ui-monospace, monospace;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font: 400 clamp(4.5rem, 10.2vw, 8.5rem)/.95 Georgia, serif;
+      letter-spacing: -.075em;
+    }
+
+    .intro p:not(.eyebrow) {
+      max-width: 24rem;
+      margin: 1.35rem 0 0;
+      color: #d3cbdf;
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+    }
+
+    .install { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.65rem; }
+    .install a {
+      display: inline-flex;
+      align-items: center;
+      gap: .65rem;
+      min-height: 2.85rem;
+      padding: .55rem 1rem;
+      border: 1px solid #a798bf;
+      border-radius: .65rem;
+      color: #fffaff;
+      font-size: .9rem;
+      font-weight: 630;
+      text-decoration: none;
+    }
+
+    .install a:first-child { border-color: #eadffc; background: #eadffc; color: #21192f; }
+    .install a:hover { background: #fff6fb; border-color: #fff6fb; color: #21192f; }
+
+    .catalog { padding-block: clamp(2.4rem, 5vw, 4.5rem); }
+    .catalog h2 {
+      margin: 0 0 1.25rem;
+      font: 400 clamp(2rem, 5vw, 3rem)/1.1 Georgia, serif;
+      letter-spacing: -.045em;
+    }
+
+    .catalog ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+      gap: .85rem;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .app, .status {
+      margin: 0;
+      border: 1px solid #e2dce9;
+      border-radius: 1rem;
+      background: #fffdff;
+    }
+
+    .status { padding: 1.5rem; color: #5f566e; }
+    .app {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.2rem;
+    }
+
+    .app-icon {
+      display: grid;
+      grid-template-areas: "icon";
+      place-items: center;
+      width: 3.6rem;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: .9rem;
+      color: #392663;
+      background: linear-gradient(145deg, #f8d5ca, #ddd5f7 73%);
+      font: 1.65rem/1 Georgia, serif;
+    }
+
+    .app-icon span, .app-icon img { grid-area: icon; }
+    .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .app h3 { margin: 0; font-size: 1.12rem; overflow-wrap: anywhere; }
+    .app p { margin: .2rem 0 0; color: #5f566e; font-size: .92rem; overflow-wrap: anywhere; }
+    .version {
+      align-self: start;
+      padding: .32rem .56rem;
+      border-radius: .45rem;
+      color: #49356d;
+      background: #efe7fc;
+      font: .75rem/1.35 ui-monospace, monospace;
+      overflow-wrap: anywhere;
+      max-width: 7rem;
+    }
+
+    @media (max-width: 44rem) {
+      .wrap { width: calc(100% - 2.25rem); }
+      .top { min-height: 3.85rem; }
+      .hero-inner { min-height: auto; grid-template-columns: 1fr; gap: 0; }
+      .intro { position: relative; z-index: 1; padding-block: 2.8rem 1rem; }
+      h1 { font-size: clamp(4.1rem, 16vw, 6.6rem); }
+      .app { gap: .7rem; padding: .9rem; }
+      .app-icon { width: 3rem; }
+    }
+    /* Visual tokens: neutral dark surfaces with a restrained accent. */
+    :root {
+      --background: #060709;
+      --surface: #0e0f13;
+      --elevated: #1a1b21;
+      --border: #2e2f35;
+      --text: #f2f2f5;
+      --muted: #a4a4ae;
+      --accent: #a8e8bc;
+      color-scheme: dark;
+      color: var(--text);
+      background: var(--background);
+    }
+    header, .hero { color: var(--text); background: var(--background); }
+    .top { border-color: var(--border); }
+    .source-link, .intro p:not(.eyebrow) { color: var(--muted); }
+    .eyebrow { color: var(--accent); }
+    h1 { font-family: system-ui, sans-serif; font-weight: 650; letter-spacing: -.06em; }
+    .install a { border-color: var(--border); border-radius: .375rem; }
+    .install a:first-child { border-color: var(--accent); background: var(--accent); color: #102018; }
+    .catalog h2 { font-family: system-ui, sans-serif; font-weight: 600; }
+    .app, .status { border-color: var(--border); border-radius: .375rem; background: var(--surface); }
+    .status, .app p { color: var(--muted); }
+    .version { border-radius: .3rem; color: var(--accent); background: var(--elevated); }
+    .app-icon { border-radius: .375rem; color: var(--accent); background: var(--elevated); }
+  </style>
+  <noscript><style>.status { display: none; }</style></noscript>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand">djachenko</div>
+      <a class="source-link" href="./source.json">source.json <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap hero-inner">
+        <div class="intro">
+          <p class="eyebrow">Приложения для iPhone</p>
+          <h1 id="title">djachenko</h1>
+          <p>Каталог приложений Игоря Дьяченко для AltStore Classic и SideStore.</p>
+          <nav class="install" aria-label="Добавить источник" hidden>
+            <a data-scheme="altstore-classic" href="./source.json">Добавить в AltStore <span aria-hidden="true">↗</span></a>
+            <a data-scheme="sidestore" href="./source.json">Добавить в SideStore <span aria-hidden="true">↗</span></a>
+          </nav>
+        </div>
+      </div>
+    </section>
+    <section class="wrap catalog" aria-labelledby="catalog-title">
+      <h2 id="catalog-title">Приложения</h2>
+      <p class="status" role="status">Загружаем каталог…</p>
+      <noscript><p>Для просмотра каталога включите JavaScript или откройте <a href="./source.json">source.json</a>.</p></noscript>
+      <ul class="apps" hidden></ul>
+    </section>
+  </main>
+
+  <template id="app-template">
+    <li class="app">
+      <div class="app-icon" aria-hidden="true"><span></span></div>
+      <div><h3></h3><p></p></div>
+      <span class="version"></span>
+    </li>
+  </template>
+
+  <script>
+    const status = document.querySelector('.status');
+    const list = document.querySelector('.apps');
+    const install = document.querySelector('.install');
+    const template = document.querySelector('#app-template');
+
+    function httpsURL(value) {
+      if (typeof value !== 'string') return null;
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function appCard(app) {
+      const card = template.content.cloneNode(true);
+      card.querySelector('h3').textContent = app.name;
+      const subtitle = card.querySelector('.app p');
+      subtitle.textContent = app.subtitle || '';
+      subtitle.hidden = !subtitle.textContent;
+      card.querySelector('.version').textContent = app.versions[0].version;
+      const icon = card.querySelector('.app-icon');
+      icon.querySelector('span').textContent = [...app.name.trim()][0]?.toUpperCase() || '•';
+
+      const iconURL = httpsURL(app.iconURL);
+      if (iconURL) {
+        const image = new Image();
+        image.alt = '';
+        image.loading = 'lazy';
+        image.addEventListener('error', () => image.remove(), { once: true });
+        icon.append(image);
+        image.src = iconURL;
+      }
+
+      return card;
+    }
+
+    async function loadSource() {
+      const response = await fetch('./source.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Could not load catalog');
+      const source = await response.json();
+      const apps = source.apps.filter(app =>
+        typeof app.name === 'string' && typeof app.versions?.[0]?.version === 'string'
+      );
+
+      if (!apps.length) {
+        status.textContent = 'Приложения появятся здесь после первого релиза.';
+        return;
+      }
+
+      list.replaceChildren(...apps.map(appCard));
+      list.hidden = false;
+      status.hidden = true;
+
+      const sourceURL = httpsURL(source.sourceURL) || httpsURL(response.url);
+      if (sourceURL) {
+        for (const link of install.querySelectorAll('a')) {
+          link.href = link.dataset.scheme + '://source?url=' + encodeURIComponent(sourceURL);
+        }
+        install.hidden = false;
+      }
+    }
+
+    loadSource().catch(() => {
+      status.textContent = 'Каталог временно недоступен. Попробуйте обновить страницу.';
+    });
+  </script>
+</body>
+</html>
