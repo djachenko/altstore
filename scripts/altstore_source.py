@@ -1,15 +1,11 @@
 """Add one verified iPhone release to an AltStore source."""
 
-import argparse
 import json
-import plistlib
 import re
 import tempfile
-import zipfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
 
 RELEASE_TAG = re.compile(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 APP_FIELDS = (
@@ -65,60 +61,25 @@ def published_version(release):
     return tag.removeprefix("v")
 
 
-def ipa_metadata(ipa, app, version):
-    with zipfile.ZipFile(ipa) as archive:
-        app_paths = {
-            match.group()
-            for name in archive.namelist()
-            if (match := re.match(r"Payload/[^/]+\.app(?=/|$)", name))
-        }
-        if len(app_paths) != 1:
-            raise ValueError("Expected exactly one app in the IPA")
-
-        app_path = app_paths.pop()
-        info = plistlib.loads(archive.read(f"{app_path}/Info.plist"))
-        extensions = [
-            plistlib.loads(archive.read(name))
-            for name in archive.namelist()
-            if re.fullmatch(rf"{re.escape(app_path)}/PlugIns/[^/]+\.appex/Info\.plist", name)
-        ]
-
-    if info["CFBundleIdentifier"] != app["bundleIdentifier"]:
-        raise ValueError("IPA bundle identifier does not match the catalog")
-    identifiers = {extension["CFBundleIdentifier"] for extension in extensions}
-    if missing := set(app.get("requiredExtensions", [])) - identifiers:
-        raise ValueError(f"Missing extensions: {', '.join(sorted(missing))}")
-
-    privacy = {}
-    for bundle in [info, *extensions]:
-        if bundle["CFBundleShortVersionString"] != version:
-            raise ValueError("Release tag does not match the IPA version")
-        if bundle["CFBundleSupportedPlatforms"] != ["iPhoneOS"]:
-            raise ValueError("Expected an iPhoneOS build")
-        for key, value in bundle.items():
-            if key.startswith("NS") and "UsageDescription" in key:
-                if not isinstance(value, str) or not value.strip():
-                    raise ValueError(f"Invalid privacy description: {key}")
-                if key in privacy and privacy[key] != value:
-                    raise ValueError(f"Conflicting privacy descriptions: {key}")
-                privacy[key] = value
-
-    return info, privacy
-
-
-def generate(config, app, ipa, release, previous=None):
+def generate(config, app, metadata, release, previous=None):
     version = published_version(release)
-    info, privacy = ipa_metadata(ipa, app, version)
-    tag = quote(release["tag_name"], safe="")
-    filename = quote(app["ipaName"], safe="")
+    if metadata["bundleIdentifier"] != app["bundleIdentifier"]:
+        raise ValueError("Release bundle identifier does not match the catalog")
+    assets = [asset for asset in release["assets"]
+              if asset["name"] == app["ipaName"] and asset["state"] == "uploaded"]
+    if len(assets) != 1 or not isinstance(assets[0]["size"], int) or assets[0]["size"] <= 0:
+        raise ValueError("Expected one non-empty IPA asset")
+    if not all(isinstance(metadata[key], str) and metadata[key] for key in ("buildVersion", "minOSVersion")):
+        raise ValueError("Invalid build or minimum iOS version")
+    permissions = metadata["appPermissions"]
+    if not isinstance(permissions["entitlements"], list) or not all(isinstance(item, str) and item for item in permissions["entitlements"]):
+        raise ValueError("Invalid entitlements")
+    if not isinstance(permissions["privacy"], dict) or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in permissions["privacy"].items()):
+        raise ValueError("Invalid privacy permissions")
     entry = asdict(AppVersion(
-        version=version,
-        buildVersion=str(info["CFBundleVersion"]),
-        date=release["published_at"],
-        localizedDescription=release.get("body") or "",
-        downloadURL=f"https://github.com/{app['repo']}/releases/download/{tag}/{filename}",
-        size=ipa.stat().st_size,
-        minOSVersion=info["MinimumOSVersion"],
+        version=version, buildVersion=metadata["buildVersion"], date=release["published_at"],
+        localizedDescription=release.get("body") or "", downloadURL=assets[0]["browser_download_url"],
+        size=assets[0]["size"], minOSVersion=metadata["minOSVersion"],
     ))
 
     apps = list(previous["apps"]) if previous else []
@@ -135,30 +96,7 @@ def generate(config, app, ipa, release, previous=None):
     if "tintColor" in app:
         listing["tintColor"] = app["tintColor"]
     listing["versions"] = versions
-    listing["appPermissions"] = {
-        "entitlements": app.get("entitlements", []),
-        "privacy": privacy,
-    }
+    listing["appPermissions"] = (permissions if versions[0]["version"] == version or index == len(apps)
+                                 else apps[index]["appPermissions"])
     apps[index:index + 1] = [listing]
     return {**config["source"], "apps": apps, "news": previous.get("news", []) if previous else []}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("apps.json"))
-    parser.add_argument("--app", required=True, help="App bundle identifier")
-    parser.add_argument("--ipa", type=Path, required=True)
-    parser.add_argument("--release", type=Path, required=True)
-    parser.add_argument("--previous", type=Path)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    config = read_json(args.config)
-    app = next((app for app in config["apps"] if app["bundleIdentifier"] == args.app), None)
-    if app is None:
-        parser.error(f"Unknown app: {args.app}")
-    previous = read_json(args.previous) if args.previous and args.previous.exists() else None
-    write_json(args.output, generate(config, app, args.ipa, read_json(args.release), previous))
-
-
-if __name__ == "__main__":
-    main()

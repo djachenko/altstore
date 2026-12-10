@@ -1,17 +1,12 @@
 import copy
-import plistlib
-import shutil
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from altstore_source import generate, read_json
-from gen_pages import render
 from sync_feed import sync
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,155 +14,53 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SourceTests(unittest.TestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.directory = Path(directory.name)
-        self.config = read_json(ROOT / "apps.json")
-        self.app = self.config["apps"][0]
-        self.release = {
-            "tag_name": "v1.2.0",
-            "draft": False,
-            "prerelease": False,
-            "published_at": "2025-01-02T03:04:05Z",
-            "body": "Test release notes",
-            "assets": [],
-        }
+        self.config = read_json(ROOT / 'apps.json')
+        self.app = self.config['apps'][0]
+        self.metadata = {'bundleIdentifier': self.app['bundleIdentifier'], 'buildVersion': '42',
+                         'minOSVersion': '18.0', 'appPermissions': {'entitlements': [], 'privacy': {}}}
+        self.release = {'tag_name': 'v1.2.0', 'draft': False, 'prerelease': False,
+                        'published_at': '2025-01-02T03:04:05Z', 'body': 'Notes', 'assets': [
+                            {'name': self.app['ipaName'], 'state': 'uploaded', 'size': 100,
+                             'browser_download_url': 'https://github.com/example/app/releases/download/v1.2.0/App.ipa'},
+                            {'name': 'altstore.json', 'state': 'uploaded',
+                             'browser_download_url': 'https://github.com/example/app/releases/download/v1.2.0/altstore.json'}]}
 
-    def write_ipa(self, app=None, version="1.2.0", build="42", platform="iPhoneOS", extension=True):
-        app = app or self.app
-        ipa = self.directory / "fixture.ipa"
-        info = {
-            "CFBundleIdentifier": app["bundleIdentifier"],
-            "CFBundleShortVersionString": version,
-            "CFBundleVersion": build,
-            "CFBundleSupportedPlatforms": [platform],
-            "MinimumOSVersion": "18.0",
-        }
-        with zipfile.ZipFile(ipa, "w") as archive:
-            archive.writestr("Payload/App.app/Info.plist", plistlib.dumps(info))
-            if extension:
-                for index, identifier in enumerate(app["requiredExtensions"]):
-                    extension_info = {
-                        **info, "CFBundleIdentifier": identifier,
-                        "NSCameraUsageDescription": "Test extension privacy permission",
-                    }
-                    archive.writestr(
-                        f"Payload/App.app/PlugIns/Widget{index}.appex/Info.plist",
-                        plistlib.dumps(extension_info),
-                    )
-        return ipa
+    def test_exact_release_import_and_repeat(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'source.json'
+            with patch('sync_feed.fetch_release', return_value=self.release) as fetch, patch('sync_feed.fetch_metadata', return_value=self.metadata):
+                sync(self.config, path, self.app['repo'], 'v1.2.0')
+                before = path.read_bytes()
+                sync(self.config, path, self.app['repo'], 'v1.2.0')
+            fetch.assert_called_with(self.app['repo'], 'v1.2.0')
+            self.assertEqual(before, path.read_bytes())
+            version = read_json(path)['apps'][0]['versions'][0]
+            self.assertEqual((version['version'], version['buildVersion'], version['size']), ('1.2.0', '42', 100))
+            self.assertEqual(version['downloadURL'], self.release['assets'][0]['browser_download_url'])
 
-    def test_initial_source_preserves_metadata_and_privacy(self):
-        ipa = self.write_ipa()
-        source = generate(self.config, self.app, ipa, self.release)
-        self.assertEqual(source["identifier"], self.config["source"]["identifier"])
-        item = source["apps"][0]
-        self.assertEqual(item["appPermissions"]["privacy"], {
-            "NSCameraUsageDescription": "Test extension privacy permission",
-        })
-        self.assertEqual(item["versions"][0], {
-            "version": "1.2.0", "buildVersion": "42", "date": self.release["published_at"],
-            "localizedDescription": self.release["body"], "size": ipa.stat().st_size,
-            "minOSVersion": "18.0",
-            "downloadURL": "https://github.com/djachenko/photochem/releases/download/v1.2.0/Photochem.ipa",
-        })
+    def test_failures_do_not_touch_catalog(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'source.json'
+            path.write_text('{"apps": [], "news": []}')
+            before = path.read_bytes()
+            for release, metadata in [(dict(self.release, tag_name='v9.0.0'), self.metadata),
+                                      (dict(self.release, draft=True), self.metadata),
+                                      (dict(self.release, assets=[]), self.metadata),
+                                      (self.release, dict(self.metadata, bundleIdentifier='wrong'))]:
+                with self.subTest(release=release), patch('sync_feed.fetch_release', return_value=release), patch('sync_feed.fetch_metadata', return_value=metadata):
+                    with self.assertRaises((ValueError, KeyError)):
+                        sync(self.config, path, self.app['repo'], 'v1.2.0')
+                self.assertEqual(path.read_bytes(), before)
 
-    def test_appends_second_app_without_mutating_previous_source(self):
-        first = generate(self.config, self.app, self.write_ipa(), self.release)
-        snapshot = copy.deepcopy(first)
-        other = {**self.app, "bundleIdentifier": "example.second", "repo": "example/second"}
-        next_source = generate(self.config, other, self.write_ipa(other), self.release, first)
-        self.assertEqual(first, snapshot)
-        self.assertEqual(next_source["apps"][0], first["apps"][0])
-        self.assertEqual(next_source["apps"][1]["bundleIdentifier"], other["bundleIdentifier"])
-
-    def test_older_rebuild_replaces_version_without_becoming_latest(self):
-        recent = {**self.release, "tag_name": "1.10.0"}
-        first = generate(self.config, self.app, self.write_ipa(version="1.10.0"), recent)
-        second = generate(self.config, self.app, self.write_ipa(), self.release, first)
-        third = generate(self.config, self.app, self.write_ipa(build="43"), self.release, second)
-        versions = third["apps"][0]["versions"]
-        self.assertEqual([entry["version"] for entry in versions], ["1.10.0", "1.2.0"])
-        self.assertEqual(versions[1]["buildVersion"], "43")
-
-    def test_rejects_nonstable_releases_and_incompatible_packages(self):
-        for changes in ({"draft": True}, {"prerelease": True}, {"tag_name": "1.2.0-beta.1"}):
-            with self.subTest(changes=changes), self.assertRaises(ValueError):
-                generate(self.config, self.app, self.write_ipa(), {**self.release, **changes})
-        for args in ({"version": "0.1.0"}, {"platform": "iPhoneSimulator"}, {"extension": False}):
-            with self.subTest(args=args), self.assertRaises(ValueError):
-                generate(self.config, self.app, self.write_ipa(**args), self.release)
-
-    def test_sync_keeps_successes_when_another_app_fails_and_is_idempotent(self):
-        local_ipa = self.write_ipa()
-        release = {
-            **self.release,
-            "assets": [{
-                "name": self.app["ipaName"], "state": "uploaded",
-                "browser_download_url": local_ipa.as_uri(),
-            }],
-        }
-        unavailable = {**self.app, "repo": "example/unavailable", "bundleIdentifier": "example.absent"}
-        config = {**self.config, "apps": [unavailable, self.app]}
-        path = self.directory / "source.json"
-
-        with (
-            patch("sync_feed.latest_release", side_effect=[RuntimeError("unavailable"), release]),
-            patch("sync_feed.download_ipa", side_effect=lambda url, target: shutil.copyfile(local_ipa, target)),
-        ):
-            self.assertEqual(sync(config, path), 1)
-        self.assertEqual(read_json(path)["apps"][0]["bundleIdentifier"], self.app["bundleIdentifier"])
-
-        before = path.read_bytes()
-        with patch("sync_feed.latest_release", side_effect=[None, release]), patch("sync_feed.download_ipa") as download:
-            self.assertEqual(sync(config, path), 0)
-            download.assert_not_called()
-        self.assertEqual(path.read_bytes(), before)
-
-    def test_page_only_links_to_installation_when_ipa_is_available(self):
-        pending = render(self.config, {"apps": []})
-        self.assertIn("Photochem", pending)
-        self.assertNotIn("sidestore://", pending)
-        source = generate(self.config, self.app, self.write_ipa(), self.release)
-        ready = render(self.config, source)
-        self.assertIn("altstore-classic://source?url=https%3A%2F%2F", ready)
-        self.assertIn("sidestore://source?url=https%3A%2F%2F", ready)
-        self.assertIn(self.config["source"]["sourceURL"], ready)
-
-    def test_dispatch_fetches_only_the_requested_release(self):
-        ipa = self.write_ipa()
-        release = {
-            **self.release,
-            "assets": [{
-                "name": self.app["ipaName"], "state": "uploaded",
-                "browser_download_url": ipa.as_uri(),
-            }],
-        }
-        other = {**self.app, "repo": "example/other", "bundleIdentifier": "example.other"}
-        config = {**self.config, "apps": [other, self.app]}
-        path = self.directory / "source.json"
-
-        with (
-            patch("sync_feed.fetch_release", return_value=release) as fetch,
-            patch("sync_feed.download_ipa", side_effect=lambda url, target: shutil.copyfile(ipa, target)),
-        ):
-            self.assertEqual(sync(config, path, (self.app["repo"], "v1.2.0")), 0)
-        fetch.assert_called_once_with(self.app["repo"], "tags/v1.2.0")
-        self.assertEqual([app["bundleIdentifier"] for app in read_json(path)["apps"]], [self.app["bundleIdentifier"]])
-
-    def test_dispatch_cannot_import_missing_release_or_another_tag(self):
-        path = self.directory / "source.json"
-        target = (self.app["repo"], "v1.2.0")
-        for release in (None, self.release, {**self.release, "tag_name": "v9.0.0"}):
-            with (
-                self.subTest(release=release),
-                patch("sync_feed.fetch_release", return_value=release),
-                patch("sync_feed.download_ipa") as download,
-            ):
-                self.assertEqual(sync(self.config, path, target), 1)
-                download.assert_not_called()
-        self.assertEqual(read_json(path)["apps"], [])
+    def test_older_release_preserves_latest_permissions(self):
+        first = generate(self.config, self.app, self.metadata, dict(self.release, tag_name='2.0.0'))
+        before = copy.deepcopy(first)
+        old_metadata = dict(self.metadata, appPermissions={'entitlements': ['example'], 'privacy': {}})
+        result = generate(self.config, self.app, old_metadata, self.release, first)
+        self.assertEqual(first, before)
+        self.assertEqual([v['version'] for v in result['apps'][0]['versions']], ['2.0.0', '1.2.0'])
+        self.assertEqual(result['apps'][0]['appPermissions'], self.metadata['appPermissions'])
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

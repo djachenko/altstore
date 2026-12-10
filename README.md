@@ -6,22 +6,12 @@
 
 ## Обновление каталога
 
-Настройки приложений хранятся в `apps.json`. После публикации IPA репозиторий приложения отправляет событие `app-release` с именем репозитория и тегом. GitHub Actions проверяет IPA указанного релиза и обновляет `source.json` в `master`.
+Настройки приложений хранятся в `apps.json`. После публикации приложение отправляет событие `app-release` с репозиторием и точным тегом. Фид читает данные IPA и вложение `altstore.json` из указанного GitHub Release, обновляет `source.json` в `master` и публикует страницу. Содержимое IPA проверяется при сборке приложения.
 
-Чтобы заново проверить последние стабильные релизы всех приложений, запустите **Actions → AltStore source → Run workflow**.
-
-Локальные проверки и предварительный просмотр страницы:
+Локальные проверки:
 
 ```sh
 python3 -B -m unittest discover -s scripts/tests
-python3 -B scripts/gen_pages.py
 ```
 
-Для локальной синхронизации нужен `curl` с доступом к публичному GitHub API.
-
-```sh
-python3 -B scripts/sync_feed.py
-python3 -B scripts/gen_pages.py
-```
-
-GitHub Pages публикует `docs/` из workflow **AltStore source**.
+GitHub Pages публикует статическую страницу вместе с копией `source.json` из workflow **AltStore source**.
