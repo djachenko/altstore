@@ -3,6 +3,30 @@
   "identifier": "ru.djachenko.altstore",
   "sourceURL": "https://raw.githubusercontent.com/djachenko/altstore/master/source.json",
   "iconURL": "https://github.com/djachenko.png",
-  "apps": [],
+  "apps": [
+    {
+      "name": "Photochem",
+      "bundleIdentifier": "siberia.djachenko.photochem",
+      "developerName": "Igor Djachenko",
+      "subtitle": "Таймер для проявки фотоплёнки",
+      "localizedDescription": "Расчёт времени этапов по пробегу химии, таймер проявки, Live Activity и журнал сеансов.",
+      "iconURL": "https://github.com/djachenko.png",
+      "versions": [
+        {
+          "version": "0.2.0",
+          "buildVersion": "1",
+          "date": "2026-12-11T17:02:35Z",
+          "localizedDescription": "## Unreleased (cb5e14b..88ba43c)\n#### Features\n- publish AltStore release metadata - (ce75ba7) - Igor Djachenko\n- automate unsigned IPA releases - (1710678) - Igor Djachenko\n- distribute Photochem through AltStore - (cb5e14b) - Igor Djachenko\n#### Bug Fixes\n- align app bundle identifiers for sideloading - (088d562) - Igor Djachenko\n#### Documentation\n- use the renamed AltStore repository URL - (de82d6b) - Igor Djachenko\n- link to the AltStore feed repository - (1c23b7a) - Igor Djachenko\n#### Continuous Integration\n- notify feed using GitHub App - (87097d7) - Igor Djachenko\n- build Photochem IPAs on macOS Intel - (f29e13c) - Igor Djachenko\n- run Photochem tests on macOS Intel - (39d0687) - Igor Djachenko\n#### Style\n- space out IPA build steps - (052774e) - Igor Djachenko\n\n\n",
+          "downloadURL": "https://github.com/djachenko/photochem/releases/download/0.2.0/Photochem.ipa",
+          "size": 495708,
+          "minOSVersion": "18.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
   "news": []
 }
