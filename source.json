@@ -13,6 +13,15 @@
       "iconURL": "https://github.com/djachenko.png",
       "versions": [
         {
+          "version": "0.2.0",
+          "buildVersion": "3",
+          "date": "2026-12-13T13:08:22Z",
+          "localizedDescription": "## Unreleased (ab8ca6e..a27254a)\n#### Features\n- transfer history and preserve process snapshots - (0b32a51) - Igor Djachenko\n#### Build system\n- update JustKitten to 0.4.0 - (e4f7c17) - Igor Djachenko\n#### Refactoring\n- remove process update dates - (ab8ca6e) - Igor Djachenko\n#### Miscellaneous Chores\n- ignore Python cache directories - (2819a32) - Igor Djachenko\n\n\n",
+          "downloadURL": "https://github.com/djachenko/photochem/releases/download/0.2.0/Photochem.ipa",
+          "size": 567916,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "0.1.0",
           "buildVersion": "2",
           "date": "2026-12-11T22:30:37Z",
