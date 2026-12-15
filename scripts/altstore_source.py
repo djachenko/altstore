@@ -6,6 +6,7 @@ import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 RELEASE_TAG = re.compile(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 APP_FIELDS = (
@@ -63,10 +64,18 @@ def published_version(release):
 
 def generate(config, app, metadata, release, previous=None):
     version = published_version(release)
-    if metadata["bundleIdentifier"] != app["bundleIdentifier"]:
-        raise ValueError("Release bundle identifier does not match the catalog")
+    if not isinstance(metadata["bundleIdentifier"], str) or not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", metadata["bundleIdentifier"]):
+        raise ValueError("Invalid bundle identifier")
+    app = {**app, "bundleIdentifier": metadata["bundleIdentifier"]}
+    if not all(isinstance(app.get(k), str) and app[k].strip() for k in APP_FIELDS):
+        raise ValueError("Invalid app metadata")
+    icon = urlparse(app["iconURL"])
+    if icon.scheme != "https" or not icon.netloc:
+        raise ValueError("Invalid icon URL")
+    if "tintColor" in app and (not isinstance(app["tintColor"], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", app["tintColor"])):
+        raise ValueError("Invalid tintColor")
     assets = [asset for asset in release["assets"]
-              if asset["name"] == app["ipaName"] and asset["state"] == "uploaded"]
+              if asset["name"].lower().endswith(".ipa") and asset["state"] == "uploaded"]
     if len(assets) != 1 or not isinstance(assets[0]["size"], int) or assets[0]["size"] <= 0:
         raise ValueError("Expected one non-empty IPA asset")
     if not all(isinstance(metadata[key], str) and metadata[key] for key in ("buildVersion", "minOSVersion")):
