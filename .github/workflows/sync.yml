@@ -39,11 +39,14 @@ jobs:
           RELEASE_TAG: ${{ github.event.client_payload.tag }}
         run: python3 -B scripts/sync_feed.py "$RELEASE_REPOSITORY" "$RELEASE_TAG"
       - name: Publish catalog changes
+        env:
+          RELEASE_REPOSITORY: ${{ github.event.client_payload.repository }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag }}
         run: |
           git add -- apps/ source.json
           if ! git diff --cached --quiet -- apps/ source.json; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'chore: sync AltStore source' -- apps/ source.json
+              commit -m "chore: sync $RELEASE_REPOSITORY $RELEASE_TAG" -- apps/ source.json
             git push origin HEAD:refs/heads/master
           fi
       - name: Include the catalog in the Pages artifact
