@@ -67,19 +67,16 @@ class SourceTests(unittest.TestCase):
         app = self.app if app is None else app
         metadata = self.metadata if metadata is None else metadata
 
-        with patch(
-            "sync_feed.fetch_api",
-            side_effect=[
+        with (
+            patch("sync_feed.fetch_api", side_effect=[
                 {
-                    "owner": {
-                        "login": owner,
-                    },
+                    "owner": {"login": owner},
                     "private": private,
                 },
                 app,
-            ],
-        ), patch("sync_feed.fetch_release", return_value=release) as fetch, patch(
-            "sync_feed.fetch_metadata", return_value=metadata
+            ]),
+            patch("sync_feed.fetch_release", return_value=release) as fetch,
+            patch("sync_feed.fetch_metadata", return_value=metadata),
         ):
             sync(self.config, path, repo, tag)
 
@@ -115,17 +112,11 @@ class SourceTests(unittest.TestCase):
     def test_multiple_apps_and_repeat_are_deterministic(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "source.json"
-            self.import_release(
-                path, metadata=dict(self.metadata, bundleIdentifier="z.example.app")
-            )
-            self.import_release(
-                path, metadata=dict(self.metadata, bundleIdentifier="a.example.app")
-            )
+            self.import_release(path, metadata=dict(self.metadata, bundleIdentifier="z.example.app"))
+            self.import_release(path, metadata=dict(self.metadata, bundleIdentifier="a.example.app"))
             before = path.read_bytes()
 
-            self.import_release(
-                path, metadata=dict(self.metadata, bundleIdentifier="a.example.app")
-            )
+            self.import_release(path, metadata=dict(self.metadata, bundleIdentifier="a.example.app"))
 
             self.assertEqual(before, path.read_bytes())
             self.assertEqual(
@@ -147,9 +138,9 @@ class SourceTests(unittest.TestCase):
             )
             self.import_release(path, repo="djachenko/old")
             changed = copy.deepcopy(self.release)
-            changed["assets"][0][
-                "browser_download_url"
-            ] = "https://github.com/djachenko/new/releases/download/v1.2.0/new.ipa"
+            changed["assets"][0]["browser_download_url"] = (
+                "https://github.com/djachenko/new/releases/download/v1.2.0/new.ipa"
+            )
             changed["assets"][0]["size"] = 999
 
             self.import_release(
@@ -182,36 +173,14 @@ class SourceTests(unittest.TestCase):
             cards.mkdir()
             (cards / "sentinel").write_text("unchanged")
             cases = [
-                {
-                    "owner": "other",
-                },
-                {
-                    "private": True,
-                },
-                {
-                    "metadata": dict(self.metadata, bundleIdentifier="../bad"),
-                },
-                {
-                    "release": dict(self.release, assets=self.release["assets"][1:]),
-                },
-                {
-                    "release": dict(
-                        self.release,
-                        assets=self.release["assets"]
-                        + [
-                            self.release["assets"][0],
-                        ],
-                    ),
-                },
-                {
-                    "release": dict(self.release, tag_name="v9.0.0"),
-                },
-                {
-                    "release": dict(self.release, draft=True),
-                },
-                {
-                    "app": dict(self.app, iconURL="invalid"),
-                },
+                {"owner": "other"},
+                {"private": True},
+                {"metadata": dict(self.metadata, bundleIdentifier="../bad")},
+                {"release": dict(self.release, assets=self.release["assets"][1:])},
+                {"release": dict(self.release, assets=self.release["assets"] + [self.release["assets"][0]])},
+                {"release": dict(self.release, tag_name="v9.0.0")},
+                {"release": dict(self.release, draft=True)},
+                {"app": dict(self.app, iconURL="invalid")},
             ]
 
             for case in cases:
