@@ -1,0 +1,23 @@
+{
+  "name": "Photochem",
+  "bundleIdentifier": "siberia.djachenko.ios.Photochem",
+  "developerName": "Igor Djachenko",
+  "subtitle": "Таймер для проявки фотоплёнки",
+  "localizedDescription": "Расчёт времени этапов по пробегу химии, таймер проявки, Live Activity и журнал сеансов.",
+  "iconURL": "https://github.com/djachenko.png",
+  "versions": [
+    {
+      "version": "0.3.0",
+      "buildVersion": "4",
+      "date": "2026-12-16T21:19:23Z",
+      "localizedDescription": "## Unreleased (94dd80d..a638a53)\n#### Features\n- add AltStore app metadata - (1b41644) - Igor Djachenko\n#### Bug Fixes\n- update application bundle identifiers - (86ba40a) - Igor Djachenko\n#### Refactoring\n- consolidate module tests - (cf8c1c7) - Igor Djachenko\n- use if expressions for conditional values - (7bd44a5) - Igor Djachenko\n- simplify actor isolation annotations - (5906846) - Igor Djachenko\n- simplify Xcode build settings - (a142f9a) - Igor Djachenko\n- consolidate Photochem SDK and application structure - (5856a62) - Igor Djachenko\n- simplify native Xcode project - (9519ec6) - Igor Djachenko\n#### Style\n- format IPA validation scripts - (a8c8a24) - Igor Djachenko\n- format session history view - (94dd80d) - Igor Djachenko\n\n\n",
+      "downloadURL": "https://github.com/djachenko/photochem/releases/download/0.3.0/Photochem.ipa",
+      "size": 1061171,
+      "minOSVersion": "18.0"
+    }
+  ],
+  "appPermissions": {
+    "entitlements": [],
+    "privacy": {}
+  }
+}
