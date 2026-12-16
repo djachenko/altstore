@@ -22,9 +22,7 @@ def fetch_api(path, raw=False):
             "Accept: application/vnd.github.raw+json",
         ]
 
-    result = subprocess.run(
-        command, stdout=subprocess.PIPE, text=True, check=True, timeout=60
-    )
+    result = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=True, timeout=60)
 
     return json.loads(result.stdout)
 
@@ -102,9 +100,7 @@ def sync(config, source_path, repository, tag):
 
     cards.mkdir(exist_ok=True)
     bundle = metadata["bundleIdentifier"]
-    listing = next(
-        item for item in result["apps"] if item["bundleIdentifier"] == bundle
-    )
+    listing = next(item for item in result["apps"] if item["bundleIdentifier"] == bundle)
     write_json(cards / f"{bundle}.json", listing)
     write_json(source_path, result)
 

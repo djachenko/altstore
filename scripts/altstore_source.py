@@ -127,9 +127,8 @@ def generate(config, app, metadata, release, previous=None):
 
     permissions = metadata["appPermissions"]
 
-    if not isinstance(permissions["entitlements"], list) or not all(
-        isinstance(item, str) and item for item in permissions["entitlements"]
-    ):
+    if not isinstance(permissions["entitlements"], list) or \
+            not all(isinstance(item, str) and item for item in permissions["entitlements"]):
         raise ValueError("Invalid entitlements")
 
     if not isinstance(permissions["privacy"], dict) or not all(
@@ -159,6 +158,7 @@ def generate(config, app, metadata, release, previous=None):
         ),
         len(apps),
     )
+
     versions = apps[index]["versions"] if index < len(apps) else []
     versions = [item for item in versions if item["version"] != version]
     versions.append(entry)
@@ -175,6 +175,7 @@ def generate(config, app, metadata, release, previous=None):
         if versions[0]["version"] == version or index == len(apps)
         else apps[index]["appPermissions"]
     )
+
     apps[index : index + 1] = [
         listing,
     ]

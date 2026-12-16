@@ -70,7 +70,9 @@ class SourceTests(unittest.TestCase):
         with (
             patch("sync_feed.fetch_api", side_effect=[
                 {
-                    "owner": {"login": owner},
+                    "owner": {
+                        "login": owner,
+                    },
                     "private": private,
                 },
                 app,
@@ -137,6 +139,7 @@ class SourceTests(unittest.TestCase):
                 tag="v1.1.0",
             )
             self.import_release(path, repo="djachenko/old")
+
             changed = copy.deepcopy(self.release)
             changed["assets"][0]["browser_download_url"] = (
                 "https://github.com/djachenko/new/releases/download/v1.2.0/new.ipa"
@@ -151,6 +154,7 @@ class SourceTests(unittest.TestCase):
             )
 
             listing = read_json(path)["apps"][0]
+
             self.assertEqual(listing["name"], "New name")
             self.assertEqual(
                 [v["version"] for v in listing["versions"]],
@@ -169,9 +173,12 @@ class SourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "source.json"
             path.write_text("unchanged")
+
             cards = Path(d) / "apps"
             cards.mkdir()
+
             (cards / "sentinel").write_text("unchanged")
+
             cases = [
                 {"owner": "other"},
                 {"private": True},
@@ -197,10 +204,9 @@ class SourceTests(unittest.TestCase):
                     )
 
     def test_older_release_preserves_latest_permissions(self):
-        first = generate(
-            self.config, self.app, self.metadata, dict(self.release, tag_name="2.0.0")
-        )
+        first = generate(self.config, self.app, self.metadata, dict(self.release, tag_name="2.0.0"))
         before = copy.deepcopy(first)
+
         old_metadata = dict(
             self.metadata,
             appPermissions={
@@ -221,9 +227,7 @@ class SourceTests(unittest.TestCase):
                 "1.2.0",
             ],
         )
-        self.assertEqual(
-            result["apps"][0]["appPermissions"], self.metadata["appPermissions"]
-        )
+        self.assertEqual(result["apps"][0]["appPermissions"], self.metadata["appPermissions"])
 
 
 if __name__ == "__main__":
