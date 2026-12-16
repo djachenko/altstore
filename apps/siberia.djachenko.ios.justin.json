@@ -1,0 +1,23 @@
+{
+  "name": "Justin",
+  "bundleIdentifier": "siberia.djachenko.ios.justin",
+  "developerName": "Igor Djachenko",
+  "subtitle": "Инструменты в одном приложении",
+  "localizedDescription": "Независимые инструменты для iPhone и iPad в одной установке. Первый раздел — Photochem: журнал химии, расчёт времени проявки и таймер с Live Activity.",
+  "iconURL": "https://github.com/djachenko.png",
+  "versions": [
+    {
+      "version": "0.1.0",
+      "buildVersion": "2",
+      "date": "2026-12-16T20:34:25Z",
+      "localizedDescription": "## Unreleased (bdfa846..8a21efa)\n#### Features\n- add AltStore app metadata - (53eb721) - Igor Djachenko\n- set Justin app identity - (6e41690) - Igor Djachenko\n#### Documentation\n- describe modules and project workflows - (21f6c33) - Igor Djachenko\n#### Build system\n- add AltStore IPA packaging - (bdfa846) - Igor Djachenko\n#### Continuous Integration\n- add release and dependency automation - (975b339) - Igor Djachenko\n\n\n",
+      "downloadURL": "https://github.com/djachenko/justinapp/releases/download/0.1.0/JustinApp.ipa",
+      "size": 570849,
+      "minOSVersion": "18.0"
+    }
+  ],
+  "appPermissions": {
+    "entitlements": [],
+    "privacy": {}
+  }
+}
